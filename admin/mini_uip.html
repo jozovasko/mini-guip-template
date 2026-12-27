@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lokálny Admin — Mini g-UIP</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <div id="site-header"></div>
+  <main>
+    <div class="hero">
+      <div class="gold-bar"></div>
+      <h1>Lokálny Admin (Mini g-UIP)</h1>
+      <p>Obsluha lokálneho Python mostíka (:8787) — na verejnom Cloudflare sa tento odkaz nezobrazuje</p>
+    </div>
+
+    <div class="card">
+      <h2>1. Import / preklad Google Dokumentu</h2>
+      <p>České dokumenty sa automaticky rozpoznajú (neprekladajú sa, len sa doplnia <code>wiki-term</code> vysvetlivky zo slovníka).</p>
+      <div style="display:grid;gap:10px;max-width:640px;">
+        <label>URL alebo ID Google Dokumentu:
+          <input id="docUrl" type="text" placeholder="https://docs.google.com/document/d/..." style="width:100%;padding:8px;">
+        </label>
+        <label>Názov (fallback titulok):
+          <input id="docTitle" type="text" placeholder="napr. Český článok" style="width:100%;padding:8px;">
+        </label>
+        <label>Názov výstupného súboru (voliteľné):
+          <input id="docFile" type="text" placeholder="napr. 2026-12-27_clanok.html" style="width:100%;padding:8px;">
+        </label>
+        <button onclick="runAction('/api/translate', {doc_url: docUrl.value, title: docTitle.value, filename: docFile.value})" style="padding:10px 16px;cursor:pointer;">Importovať / Preložiť + Reindex</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>2. Údržba indexov</h2>
+        <p>Obnoví zoznam článkov v <code>preklady/index.html</code> a <code>search_index.json</code>.</p>
+        <button onclick="runAction('/api/reindex', {})" style="padding:10px 16px;cursor:pointer;">Obnoviť indexy</button>
+      </div>
+      <div class="card">
+        <h2>3. Nasadenie na Cloudflare</h2>
+        <p>Spustí lokálny skript <code>deploy_cf.sh</code> s kľúčom z <code>.env.cf</code>.</p>
+        <button onclick="runAction('/api/deploy', {})" style="padding:10px 16px;cursor:pointer;">Deploy na Cloudflare</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Výstup konzoly</h2>
+      <pre id="out" style="white-space:pre-wrap;min-height:80px;">Pripravené. Lokálny mostík očakávaný na portu 8787.</pre>
+    </div>
+  </main>
+  <footer>Mini g-UIP · Lokálny Admin</footer>
+  <script src="../assets/header.js"></script>
+  <script>
+    const API_BASE = location.protocol + '//' + location.hostname + ':8787';
+    async function runAction(path, payload) {
+      const out = document.getElementById('out');
+      out.textContent = 'Pracujem...';
+      try {
+        const res = await fetch(API_BASE + path, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        out.textContent = (data.ok ? '[OK]\n' : '[CHYBA]\n') + (data.stdout || '') + (data.stderr ? '\n' + data.stderr : '') + (data.error ? '\n' + data.error : '');
+      } catch (e) {
+        out.textContent = '[CHYBA] Mostík neodpovedá na ' + API_BASE + '.\nSpusti: python3 scripts/local_uip_server.py';
+      }
+    }
+  </script>
+</body>
+</html>

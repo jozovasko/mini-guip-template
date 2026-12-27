@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vyhľadávanie — Mini g-UIP</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="wrap">
+    <div class="hero">
+      <div class="gold-bar"></div>
+      <h1>Vyhľadávanie na webe</h1>
+      <p class="muted" id="search-meta">Zadajte hľadaný výraz…</p>
+    </div>
+
+    <div class="card" style="margin-bottom:18px;">
+      <form id="local-search-form" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="local-search-input" type="search" placeholder="Hľadať v celom webe (preklady, pravidlá, dokumentácia…)"
+               style="flex:1;min-width:220px;padding:10px 12px;border:1px solid #e5e7eb;border-radius:4px;font-size:1rem;">
+        <button type="submit" style="padding:10px 18px;background:#c29d59;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:0.95rem;">Hľadať</button>
+      </form>
+      <p style="margin:10px 0 0;font-size:0.9rem;">
+        <a id="dict-link" href="slovnik.html">Hľadať rovnaký výraz aj v Slovníku →</a>
+      </p>
+    </div>
+
+    <div id="results"></div>
+  </main>
+  <footer>BB-MD5 · Mini g-UIP · Offline/Statické vyhľadávanie</footer>
+  <script src="assets/header.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const q = (params.get('q') || '').trim();
+    const input = document.getElementById('local-search-input');
+    const meta = document.getElementById('search-meta');
+    const results = document.getElementById('results');
+    const dictLink = document.getElementById('dict-link');
+
+    input.value = q;
+    if (q) dictLink.href = 'slovnik.html?q=' + encodeURIComponent(q);
+
+    document.getElementById('local-search-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = input.value.trim();
+      window.location.search = v ? '?q=' + encodeURIComponent(v) : '';
+    });
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function runSearch(query) {
+      if (!query) {
+        meta.textContent = 'Zadajte výraz do poľa vyššie.';
+        return;
+      }
+      try {
+        const res = await fetch('assets/search_index.json', { cache: 'no-store' });
+        const items = await res.json();
+        const ql = query.toLowerCase();
+        const hits = items.filter(it =>
+          (it.title || '').toLowerCase().includes(ql) ||
+          (it.text || '').toLowerCase().includes(ql)
+        );
+        meta.textContent = `Pre „${query}“ sa našlo: ${hits.length} ${hits.length === 1 ? 'výsledok' : (hits.length >= 2 && hits.length <= 4 ? 'výsledky' : 'výsledkov')}`;
+        if (!hits.length) {
+          results.innerHTML = '<div class="card"><p class="muted">Nič sa nenašlo. Skúste kratší výraz alebo vyhľadávanie v Slovníku.</p></div>';
+          return;
+        }
+        results.innerHTML = hits.map(it => {
+          const text = it.text || '';
+          const idx = text.toLowerCase().indexOf(ql);
+          let snip = it.snippet || '';
+          if (idx >= 0) {
+            const start = Math.max(0, idx - 80);
+            const end = Math.min(text.length, idx + ql.length + 120);
+            snip = (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+          }
+          return `<a class="card" href="${esc(it.url)}" style="display:block;text-decoration:none;color:inherit;margin-bottom:12px;">
+            <div style="font-size:0.78rem;color:#c29d59;font-weight:600;margin-bottom:4px;">${esc(it.category || 'Stránka')}</div>
+            <h2 style="margin:0 0 6px;color:#857251;font-size:1.1rem;">${esc(it.title)}</h2>
+            <p class="muted" style="margin:0;font-size:0.9rem;">${esc(snip)}</p>
+          </a>`;
+        }).join('');
+      } catch (err) {
+        meta.textContent = 'Nepodarilo sa načítať search_index.json (spustite scripts/build_indexes.py).';
+      }
+    }
+
+    runSearch(q);
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+.env
+.env.cf
+site_config.json
+wrangler.toml
+content/
+dist/
+__pycache__/
+*.pyc
+*.bak

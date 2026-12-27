@@ -1,0 +1,17 @@
+{
+  "site_title": "Moja komunita",
+  "site_subtitle": "Statický rozcestník a preklady bez databázy",
+  "brand_badge": "CS",
+  "footer_text": "Powered by Mini g-UIP",
+  "accent_color": "#c29d59",
+  "dictionary_csv": "content/slovnik_export.csv",
+  "content_dir": "dist/preklady",
+  "nav": [
+    { "label": "Domov", "href": "index.html" },
+    { "label": "Slovník", "href": "slovnik.html" },
+    { "label": "Preklady", "href": "preklady/index.html" },
+    { "label": "Editor", "href": "editor.html" }
+  ],
+  "cloudflare_access_logout": false,
+  "local_admin_enabled": true
+}
