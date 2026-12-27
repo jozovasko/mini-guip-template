@@ -12,6 +12,9 @@ import re
 from html.parser import HTMLParser
 from pathlib import Path
 
+from load_config import load_site_config
+SITE_CONFIG = load_site_config()
+
 BASE = Path(__file__).resolve().parent.parent
 DIST = BASE / "dist"
 PREKLADY = DIST / "preklady"
