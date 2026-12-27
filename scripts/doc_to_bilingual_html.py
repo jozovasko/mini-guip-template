@@ -125,6 +125,8 @@ def load_glossary(csv_path: Path) -> list[dict]:
             detail = (row.get("detailna_definicia_ofic") or "").strip()
             preklad = (row.get("doslovny_preklad") or "").strip()
             varianty = (row.get("varianty") or "").strip()
+            if not kratka:
+                kratka = detail or preklad
 
             if not (kratka or detail or preklad):
                 continue
